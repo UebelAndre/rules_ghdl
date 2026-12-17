@@ -1,0 +1,28 @@
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("//:version.bzl", "VERSION")
+
+# Fails when the `version` in MODULE.bazel and `VERSION` in version.bzl drift
+# apart. The release workflow tags `VERSION`, and the registry entry is built
+# from MODULE.bazel.
+write_file(
+    name = "expected",
+    out = "expected.txt",
+    content = [
+        '    version = "{}",'.format(VERSION),
+        "",
+    ],
+)
+
+genrule(
+    name = "actual",
+    srcs = ["//:MODULE.bazel"],
+    outs = ["actual.txt"],
+    cmd = "grep -m1 '^    version = ' $< > $@",
+)
+
+diff_test(
+    name = "version_test",
+    file1 = ":expected",
+    file2 = ":actual",
+)
